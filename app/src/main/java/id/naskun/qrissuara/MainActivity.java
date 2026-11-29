@@ -222,8 +222,11 @@ public class MainActivity extends Activity {
     }
 
     private void refreshVoice() {
-        Boolean id = Speaker.get(this).isIndonesianAvailable();
-        if (id == null) voiceStatus.setText("Menyiapkan mesin suara…");
+        Speaker sp = Speaker.get(this);
+        Boolean id = sp.isIndonesianAvailable();
+        if (sp.isFailed()) voiceStatus.setText("❌ Mesin suara gagal dimuat. Pastikan aplikasi \"Speech Services by Google\" "
+                    + "terpasang & aktif (cek di Play Store), lalu pilih sebagai mesin di \"Pengaturan Suara Google\".");
+        else if (id == null) voiceStatus.setText("Menyiapkan mesin suara…");
         else if (id) voiceStatus.setText("✅ Suara bahasa Indonesia tersedia");
         else voiceStatus.setText("⚠️ Suara bahasa Indonesia belum terpasang. Buka \"Pengaturan Suara Google\" di bawah, "
                     + "pilih mesin Google, lalu unduh data suara Bahasa Indonesia.");
