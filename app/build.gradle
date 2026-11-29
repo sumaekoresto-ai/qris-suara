@@ -14,9 +14,24 @@ android {
         versionName '1.0'
     }
 
+    // Kunci tetap: semua build (dari GitHub maupun laptop) bertanda tangan sama,
+    // jadi APK baru bisa langsung menimpa versi lama tanpa uninstall (data tidak hilang).
+    signingConfigs {
+        tetap {
+            storeFile file('qris-suara.keystore')
+            storePassword 'android'
+            keyAlias 'qrissuara'
+            keyPassword 'android'
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig signingConfigs.tetap
+        }
         release {
             minifyEnabled false
+            signingConfig signingConfigs.tetap
         }
     }
 
