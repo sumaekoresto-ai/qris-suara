@@ -23,7 +23,7 @@ public class PaymentListener extends NotificationListenerService {
 
     public static volatile Callback callback;
 
-    /** Aplikasi chat/sosmed diabaikan di mode "semua aplikasi", supaya chat "transfer Rp..." tidak ikut dibacakan. */
+    /** Aplikasi chat/sosmed: hanya pesan dari pengirim bank (mis. "Bank Mega" di WhatsApp) yang dibacakan. */
     private static final Set<String> CHAT_APPS = new HashSet<>(Arrays.asList(
             "com.whatsapp", "com.whatsapp.w4b", "org.telegram.messenger", "com.instagram.android",
             "com.facebook.orca", "com.facebook.katana", "com.facebook.lite", "com.google.android.gm",
@@ -51,27 +51,39 @@ public class PaymentListener extends NotificationListenerService {
         if (n == null) return;
         if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;
 
-        String text = extractText(n);
+        boolean chat = CHAT_APPS.contains(pkg);
+        String text;
+        if (chat) {
+            // Bank seperti Bank Mega mengirim info uang masuk lewat WhatsApp.
+            // Chat hanya dibaca kalau pengirimnya bank, dan hanya PESAN TERBARU
+            // (bukan seluruh tumpukan pesan, supaya nominal lama tidak ikut terbaca).
+            Bundle ex = n.extras;
+            if (ex == null) return;
+            String title = str(ex.getCharSequence(Notification.EXTRA_TITLE))
+                    + " " + str(ex.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE));
+            if (!AmountParser.isBankSender(title)) return;
+            text = latestMessage(ex);
+        } else {
+            text = extractText(n);
+        }
         String lower = text.toLowerCase();
         if (!lower.contains("rp") && !lower.contains("idr")) return;
 
         Store.addSeen(this, pkg);
 
-        if (Store.allApps(this)) {
-            if (CHAT_APPS.contains(pkg)) return;
-        } else if (!Store.selected(this).contains(pkg)) {
-            return;
-        }
+        if (!Store.allApps(this) && !Store.selected(this).contains(pkg)) return;
 
         if (!AmountParser.isIncoming(text)) return;
         long amount = AmountParser.parse(text);
         if (amount <= 0) return;
 
-        // Beberapa aplikasi mengirim notifikasi yang sama 2x; abaikan teks identik dalam 8 detik.
+        // Notifikasi yang sama sering dikirim ulang (WhatsApp mengulang notifikasi chat
+        // setiap ada pesan lain). Abaikan pesan identik: 30 menit untuk chat, 8 detik untuk lainnya.
         long now = SystemClock.elapsedRealtime();
         String key = pkg + "|" + text;
         Long last = recent.get(key);
-        if (last != null && now - last < 8000) return;
+        long window = chat ? 30 * 60000L : 8000L;
+        if (last != null && now - last < window) return;
         recent.put(key, now);
         cleanup(now);
 
@@ -81,9 +93,28 @@ public class PaymentListener extends NotificationListenerService {
         if (cb != null) cb.onPayment(amount, pkg);
     }
 
+    /** Pesan paling baru dari notifikasi chat (WhatsApp memakai MessagingStyle). */
+    private static String latestMessage(Bundle ex) {
+        try {
+            android.os.Parcelable[] msgs = ex.getParcelableArray(Notification.EXTRA_MESSAGES);
+            if (msgs != null && msgs.length > 0) {
+                Object lastMsg = msgs[msgs.length - 1];
+                if (lastMsg instanceof Bundle) {
+                    CharSequence t = ((Bundle) lastMsg).getCharSequence("text");
+                    if (t != null && t.length() > 0) return t.toString();
+                }
+            }
+        } catch (Exception ignored) { }
+        return str(ex.getCharSequence(Notification.EXTRA_TEXT));
+    }
+
+    private static String str(CharSequence cs) {
+        return cs == null ? "" : cs.toString();
+    }
+
     private void cleanup(long now) {
         Iterator<Map.Entry<String, Long>> it = recent.entrySet().iterator();
-        while (it.hasNext()) if (now - it.next().getValue() > 60000) it.remove();
+        while (it.hasNext()) if (now - it.next().getValue() > 31 * 60000L) it.remove();
     }
 
     private static String extractText(Notification n) {

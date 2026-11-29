@@ -15,7 +15,7 @@ public final class AmountParser {
     /** Kata yang menandakan uang MASUK. */
     private static final String[] INCOMING = {
             "diterima", "menerima", "terima", "masuk", "berhasil", "sukses", "received",
-            "pembayaran", "telah membayar", "sudah membayar", "qris", "kredit", "credit"
+            "pembayaran", "transaksi dari", "telah membayar", "sudah membayar", "qris", "kredit", "credit"
     };
 
     /** Kata yang menandakan BUKAN pembayaran masuk (promo, uang keluar, OTP, dll). */
@@ -30,6 +30,14 @@ public final class AmountParser {
     private static final String[] SKIP_BEFORE = {"saldo", "sisa", "biaya", "fee", "admin", "mdr", "total hari"};
 
     private AmountParser() {}
+
+    /** Nama pengirim chat yang dianggap bank resmi (bukan pelanggan biasa). */
+    public static boolean isBankSender(String title) {
+        if (title == null) return false;
+        String t = title.toLowerCase(Locale.ROOT);
+        return t.contains("bank") || t.contains("bca")
+                || t.contains("mandiri") || t.contains("qris");
+    }
 
     public static boolean isIncoming(String text) {
         if (text == null) return false;
