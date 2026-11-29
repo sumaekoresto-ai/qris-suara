@@ -78,5 +78,18 @@ public final class Store {
         return out;
     }
 
+    /** Catatan diagnosa: 30 kejadian terakhir (dibaca lewat kabel/adb untuk mencari masalah). */
+    public static synchronized void addDebug(Context c, String msg) {
+        String old = p(c).getString("debug", "");
+        StringBuilder sb = new StringBuilder();
+        sb.append(new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(new java.util.Date()))
+                .append(' ').append(msg.replace('\n', ' '));
+        if (!old.isEmpty()) {
+            String[] lines = old.split("\n");
+            for (int i = 0; i < lines.length && i < 29; i++) sb.append('\n').append(lines[i]);
+        }
+        p(c).edit().putString("debug", sb.toString()).apply();
+    }
+
     public static void clearHistory(Context c) { p(c).edit().remove("history").apply(); }
 }

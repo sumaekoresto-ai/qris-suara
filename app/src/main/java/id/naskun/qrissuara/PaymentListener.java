@@ -40,16 +40,20 @@ public class PaymentListener extends NotificationListenerService {
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
         try {
-            handle(sbn);
-        } catch (Exception ignored) { }
+            String r = handle(sbn);
+            if (r != null) Store.addDebug(this, r);
+        } catch (Throwable t) {
+            Store.addDebug(this, "ERROR " + sbn.getPackageName() + ": " + t);
+        }
     }
 
-    private void handle(StatusBarNotification sbn) {
+    /** @return catatan diagnosa (null = abaikan tanpa catatan). */
+    private String handle(StatusBarNotification sbn) {
         String pkg = sbn.getPackageName();
-        if (pkg == null || pkg.equals(getPackageName())) return;
+        if (pkg == null || pkg.equals(getPackageName())) return null;
         Notification n = sbn.getNotification();
-        if (n == null) return;
-        if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return;
+        if (n == null) return null;
+        if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return null;
 
         boolean chat = CHAT_APPS.contains(pkg);
         String text;
@@ -58,24 +62,24 @@ public class PaymentListener extends NotificationListenerService {
             // Chat hanya dibaca kalau pengirimnya bank, dan hanya PESAN TERBARU
             // (bukan seluruh tumpukan pesan, supaya nominal lama tidak ikut terbaca).
             Bundle ex = n.extras;
-            if (ex == null) return;
+            if (ex == null) return pkg + ": extras kosong";
             String title = str(ex.getCharSequence(Notification.EXTRA_TITLE))
                     + " " + str(ex.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE));
-            if (!AmountParser.isBankSender(title)) return;
+            if (!AmountParser.isBankSender(title)) return pkg + ": chat bukan bank: " + cut(title);
             text = latestMessage(ex);
         } else {
             text = extractText(n);
         }
         String lower = text.toLowerCase();
-        if (!lower.contains("rp") && !lower.contains("idr")) return;
+        if (!lower.contains("rp") && !lower.contains("idr")) return chat ? pkg + ": tanpa Rp: " + cut(text) : null;
 
         Store.addSeen(this, pkg);
 
-        if (!Store.allApps(this) && !Store.selected(this).contains(pkg)) return;
+        if (!Store.allApps(this) && !Store.selected(this).contains(pkg)) return pkg + ": aplikasi tidak dicentang";
 
-        if (!AmountParser.isIncoming(text)) return;
+        if (!AmountParser.isIncoming(text)) return pkg + ": bukan uang masuk: " + cut(text);
         long amount = AmountParser.parse(text);
-        if (amount <= 0) return;
+        if (amount <= 0) return pkg + ": nominal tidak terbaca: " + cut(text);
 
         // Notifikasi yang sama sering dikirim ulang (WhatsApp mengulang notifikasi chat
         // setiap ada pesan lain). Abaikan pesan identik: 30 menit untuk chat, 8 detik untuk lainnya.
@@ -83,7 +87,7 @@ public class PaymentListener extends NotificationListenerService {
         String key = pkg + "|" + text;
         Long last = recent.get(key);
         long window = chat ? 30 * 60000L : 8000L;
-        if (last != null && now - last < window) return;
+        if (last != null && now - last < window) return pkg + ": duplikat diabaikan";
         recent.put(key, now);
         cleanup(now);
 
@@ -91,6 +95,12 @@ public class PaymentListener extends NotificationListenerService {
         Speaker.get(this).announce(amount);
         Callback cb = callback;
         if (cb != null) cb.onPayment(amount, pkg);
+        return pkg + ": DIBACAKAN " + amount + " | " + cut(text);
+    }
+
+    private static String cut(String t) {
+        t = t.replace('\n', ' ');
+        return t.length() > 120 ? t.substring(0, 120) : t;
     }
 
     /** Pesan paling baru dari notifikasi chat (WhatsApp memakai MessagingStyle). */
