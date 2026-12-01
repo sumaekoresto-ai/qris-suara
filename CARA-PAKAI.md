@@ -62,6 +62,26 @@ Jadi syaratnya:
 - Kalau notifikasi aplikasi kamu punya kalimat unik yang tidak terbaca, kirim contoh teks notifikasinya
   (boleh disamarkan) supaya polanya ditambahkan.
 
+## Suara juga di HP kedua (mis. Vivo)
+Aplikasi bank cuma bisa login di HP utama, jadi HP utama yang **meneruskan** info pembayaran ke HP kedua
+lewat layanan gratis **ntfy.sh** (tanpa daftar akun).
+
+**Di HP utama (yang login bank, mis. Realme 8):**
+1. Buka QRIS Suara → kartu **5. Suara juga di HP kedua**.
+2. Centang **"HP ini HP UTAMA: kirim setiap pembayaran ke HP kedua"**.
+3. Tekan **Salin Nama Topik**, lalu kirim nama topik itu ke HP kedua (misalnya lewat WhatsApp ke diri sendiri).
+
+**Di HP kedua (mis. Vivo Y21):**
+1. Instal aplikasi **ntfy** dari Play Store → tekan **+** → isi nama topik yang sama → **Subscribe**.
+2. Instal **QRIS Suara** juga, beri izin baca notifikasi seperti biasa.
+   **Jangan** centang "HP ini HP UTAMA" di HP kedua.
+3. Matikan penghemat baterai & aktifkan Autostart untuk **ntfy** dan **QRIS Suara**.
+4. Di HP utama tekan **📤 Tes Kirim ke HP Kedua** → HP kedua harus bunyi "seribu rupiah".
+
+Kedua HP perlu internet (data/WiFi). Biasanya suara di HP kedua muncul 1–3 detik setelah HP utama.
+
 ## Privasi
-Semua diproses **di HP kamu saja**. Aplikasi ini tidak butuh internet, tidak mengirim data ke mana pun,
-dan tidak pernah meminta PIN/password.
+Semua diproses **di HP kamu**, dan aplikasi tidak pernah meminta PIN/password.
+Internet hanya dipakai kalau fitur **HP kedua** dinyalakan: yang dikirim cuma kalimat
+"Pembayaran QRIS diterima Rp…" + nama toko ke ntfy.sh. Siapa pun yang tahu nama topiknya bisa ikut membaca,
+jadi pakai nama topik acak bawaan aplikasi dan jangan dibagikan.

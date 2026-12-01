@@ -169,6 +169,44 @@ public class MainActivity extends Activity {
         appsBox.setOrientation(LinearLayout.VERTICAL);
         c4.addView(appsBox);
 
+        // 5. HP kedua
+        LinearLayout c6 = card("5. Suara juga di HP kedua");
+        c6.addView(small("Untuk HP yang TIDAK login aplikasi bank (mis. Vivo). HP utama (yang login bank) "
+                + "mengirim info pembayaran lewat internet ke HP kedua."));
+        c6.addView(check("HP ini HP UTAMA: kirim setiap pembayaran ke HP kedua", Store.relayOn(this),
+                new CompoundButton.OnCheckedChangeListener() {
+                    @Override public void onCheckedChanged(CompoundButton b, boolean on) { Store.setRelayOn(MainActivity.this, on); }
+                }));
+        c6.addView(small("Nama topik (rahasia, samakan di HP kedua):"));
+        final EditText topic = edit(Store.relayTopic(this), "qris-xxxxxxxxxxxx", false, new Saver() {
+            @Override public void save(String s) { Store.setRelayTopic(MainActivity.this, s); }
+        });
+        c6.addView(topic);
+        c6.addView(button("Salin Nama Topik", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                android.content.ClipboardManager cm =
+                        (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("topik", Store.relayTopic(MainActivity.this)));
+                Toast.makeText(MainActivity.this, "Nama topik disalin", Toast.LENGTH_SHORT).show();
+            }
+        }));
+        c6.addView(button("📤 Tes Kirim ke HP Kedua (Rp1.000)", new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                Toast.makeText(MainActivity.this, "Mengirim…", Toast.LENGTH_SHORT).show();
+                Relay.send(MainActivity.this, 1000, new Relay.Result() {
+                    @Override public void done(final boolean ok, final String info) {
+                        main.post(new Runnable() { @Override public void run() {
+                            Toast.makeText(MainActivity.this, (ok ? "✅ " : "❌ ") + info, Toast.LENGTH_LONG).show();
+                        } });
+                    }
+                });
+            }
+        }));
+        c6.addView(small("Cara pasang di HP kedua:\n"
+                + "1) Instal aplikasi \"ntfy\" dari Play Store → tekan + → isi nama topik yang sama → Subscribe.\n"
+                + "2) Instal QRIS Suara juga di HP kedua, beri izin baca notifikasi (centang di atas JANGAN dinyalakan di HP kedua).\n"
+                + "3) Di HP kedua, matikan penghemat baterai untuk ntfy dan QRIS Suara."));
+
         // 5. Riwayat
         LinearLayout c5 = card("Riwayat pembayaran");
         todayTotal = text("", 17, true);

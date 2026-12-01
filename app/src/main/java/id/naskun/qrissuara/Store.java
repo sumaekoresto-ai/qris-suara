@@ -55,6 +55,21 @@ public final class Store {
     public static boolean beep(Context c) { return p(c).getBoolean("beep", true); }
     public static void setBeep(Context c, boolean v) { p(c).edit().putBoolean("beep", v).apply(); }
 
+    /** Kirim info pembayaran ke HP kedua (lewat ntfy.sh). */
+    public static boolean relayOn(Context c) { return p(c).getBoolean("relay_on", false); }
+    public static void setRelayOn(Context c, boolean v) { p(c).edit().putBoolean("relay_on", v).apply(); }
+
+    /** Nama topik ntfy; dibuat acak sekali saja lalu disimpan. */
+    public static String relayTopic(Context c) {
+        String t = p(c).getString("relay_topic", null);
+        if (t == null) {
+            t = Relay.randomTopic();
+            p(c).edit().putString("relay_topic", t).apply();
+        }
+        return t;
+    }
+    public static void setRelayTopic(Context c, String v) { p(c).edit().putString("relay_topic", v.trim()).apply(); }
+
     /** Simpan riwayat: baris "waktu|nominal|paket", terbaru di atas, maksimal 200 baris. */
     public static synchronized void addHistory(Context c, long amount, String pkg) {
         String old = p(c).getString("history", "");

@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- Hanya dipakai kalau fitur "Kirim ke HP kedua" dinyalakan -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- WAJIB untuk Android 11+: tanpa ini aplikasi tidak bisa "melihat" mesin suara Google,
          sehingga Text-to-Speech gagal dimuat dan suara tidak pernah keluar. -->

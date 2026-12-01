@@ -93,6 +93,14 @@ public class PaymentListener extends NotificationListenerService {
 
         Store.addHistory(this, amount, pkg);
         Speaker.get(this).announce(amount);
+        // Teruskan ke HP kedua. Notifikasi yang datang DARI ntfy tidak diteruskan lagi
+        // (kalau dua HP sama-sama menyalakan "kirim", jangan sampai saling memantul).
+        if (Store.relayOn(this) && !Relay.NTFY_PKG.equals(pkg)) {
+            final android.content.Context app = getApplicationContext();
+            Relay.send(app, amount, new Relay.Result() {
+                @Override public void done(boolean ok, String info) { Store.addDebug(app, "relay: " + info); }
+            });
+        }
         Callback cb = callback;
         if (cb != null) cb.onPayment(amount, pkg);
         return pkg + ": DIBACAKAN " + amount + " | " + cut(text);
